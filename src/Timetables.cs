@@ -23,6 +23,10 @@ public class CheckRecord {
     public string Message="";
     public bool Found;
 }
+public class DisplayChoice {
+    public DateTime Day;
+    public DateTime SourceDay;
+}
 static class Tables {
     public const string Header="date,fajr,fajr_jamaah,sunrise,dhuhr,dhuhr_jamaah,asr,asr_jamaah,maghrib,isha,isha_jamaah";
     public static readonly JavaScriptSerializer Json=new JavaScriptSerializer();
@@ -32,11 +36,28 @@ static class Tables {
     public static SortedDictionary<DateTime,string[]> Days=new SortedDictionary<DateTime,string[]>();
     public static bool Busy;
     public static string Error="";
+    static DisplayChoice Choice=new DisplayChoice();
+    public static bool UsingPrevious(DateTime now) {
+        return !Days.ContainsKey(now.Date) && Choice.Day==now.Date && Choice.SourceDay==now.Date.AddDays(-1) && Days.ContainsKey(Choice.SourceDay);
+    }
+    public static bool NeedsTimetableAttention(DateTime now) {
+        // Future-month failures must never replace a valid timetable for today.
+        return !Days.ContainsKey(now.Date) && !UsingPrevious(now);
+    }
+    public static void ContinueAvailableDay(DateTime now) {
+        var source=Days.ContainsKey(now.Date)?now.Date:now.Date.AddDays(-1);
+        if(!Days.ContainsKey(source)) return;
+        var choice=new DisplayChoice {Day=now.Date,SourceDay=source};
+        WriteAtomic(Path.Combine(Root,"display-choice.json"),Json.Serialize(choice));
+        Choice=choice;
+    }
     public static event Action Changed;
     public static string MonthKey(DateTime date) { return date.ToString("yyyy-MM"); }
     public static void Initialize(string folder,string dataOverride) {
         Root=dataOverride??Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"MarkazPrayerTimes","Data");
         Directory.CreateDirectory(Root); Directory.CreateDirectory(Path.Combine(Root,"months"));
+        Choice=new DisplayChoice();
+        try { if(File.Exists(Path.Combine(Root,"display-choice.json"))) Choice=Json.Deserialize<DisplayChoice>(File.ReadAllText(Path.Combine(Root,"display-choice.json")))??new DisplayChoice(); } catch { }
         try { if(File.Exists(Path.Combine(Root,"settings.json"))) Settings=Json.Deserialize<Preferences>(File.ReadAllText(Path.Combine(Root,"settings.json"))); } catch { Error="Settings could not be read. Using defaults."; }
         Settings.IdleMinutes=Math.Max(1,Math.Min(120,Settings.IdleMinutes));
         try { if(File.Exists(Path.Combine(Root,"checks.json"))) Checks=Json.Deserialize<Dictionary<string,CheckRecord>>(File.ReadAllText(Path.Combine(Root,"checks.json"))); } catch { Checks=new Dictionary<string,CheckRecord>(); }

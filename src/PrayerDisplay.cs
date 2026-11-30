@@ -77,19 +77,11 @@ class Display : Form {
     public DateTime Opened=DateTime.UtcNow;
     Point initial;
     Button attach,previous,retry;
-    DateTime fallbackFor=DateTime.MinValue,ignoreUpcoming=DateTime.MinValue;
+
     bool importing,inspectMode;
     public bool Interactive { get { return importing || NeedsAttention(Program.Now); } }
-    bool UsingPrevious(DateTime now) { return fallbackFor==now.Date && !Program.Days.ContainsKey(now.Date) && Program.Days.ContainsKey(now.Date.AddDays(-1)); }
-    bool NeedsAttention(DateTime now) {
-        if(UsingPrevious(now)) return false;
-        if(!Program.Days.ContainsKey(now.Date)) return true;
-        foreach(var month in Tables.WantedMonths(now)) {
-            CheckRecord record;
-            if(ignoreUpcoming!=now.Date && Tables.Checks.TryGetValue(Tables.MonthKey(month),out record) && !record.Found) return true;
-        }
-        return false;
-    }
+    bool UsingPrevious(DateTime now) { return Tables.UsingPrevious(now); }
+    bool NeedsAttention(DateTime now) { return Tables.NeedsTimetableAttention(now); }
     Color ink=Color.FromArgb(237,241,234), muted=Color.FromArgb(159,181,173), gold=Color.FromArgb(218,185,112);
     public Display(bool inspect=false) {
         inspectMode=inspect;
@@ -100,7 +92,7 @@ class Display : Form {
         KeyDown+=(s,e)=> { if(e.KeyCode==Keys.Escape || (!inspect && !Interactive)) Close(); }; MouseDown+=(s,e)=> { if(!inspect && !Interactive) Close(); };
         MouseMove+=(s,e)=> { if(!inspect && !Interactive && (DateTime.UtcNow-Opened).TotalSeconds>1 && (Math.Abs(Cursor.Position.X-initial.X)>5 || Math.Abs(Cursor.Position.Y-initial.Y)>5)) Close(); };
         attach=MakeButton("Attach timetable",async (s,e)=>await Upload());
-        previous=MakeButton("Display yesterday temporarily",(s,e)=> { if(Program.Days.ContainsKey(Program.Now.Date)) ignoreUpcoming=Program.Now.Date; else if(Program.Days.ContainsKey(Program.Now.Date.AddDays(-1))) fallbackFor=Program.Now.Date; Opened=DateTime.UtcNow; initial=Cursor.Position; RefreshButtons(); Invalidate(); });
+        previous=MakeButton("Display yesterday temporarily",(s,e)=> { Tables.ContinueAvailableDay(Program.Now); Opened=DateTime.UtcNow; initial=Cursor.Position; RefreshButtons(); Invalidate(); });
         retry=MakeButton("Check website again",async (s,e)=>await Tables.CheckAsync(true));
         timer.Interval=1000; timer.Tick+=(s,e)=> { RefreshButtons(); Invalidate(); }; timer.Start();
         Resize+=(s,e)=>RefreshButtons(); RefreshButtons();
@@ -124,7 +116,7 @@ class Display : Form {
                 Cursor=Cursors.WaitCursor;
                 var rows=await Task.Run(()=>Tables.Import(picker.FileName)); Cursor=Cursors.Default;
                 using(var review=new ImportReview(rows,picker.FileName)) {
-                    if(review.ShowDialog(this)==DialogResult.OK) { Tables.Save(rows,"User attached timetable; reviewed before import."); fallbackFor=DateTime.MinValue; ignoreUpcoming=DateTime.MinValue; }
+                    if(review.ShowDialog(this)==DialogResult.OK) { Tables.Save(rows,"User attached timetable; reviewed before import."); }
                 }
             }
         } catch(Exception ex) { MessageBox.Show(this,"The timetable could not be imported. No saved times were changed.\n\n"+ex.Message+"\n\nTry a clear full-month JPG/PNG, or a CSV in the supplied format.","Timetable needs attention"); }

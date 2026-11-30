@@ -4,7 +4,7 @@ A Windows 11 desktop timetable and automatic idle display for Markaz us-Sunnah, 
 
 ## Install and use
 
-Download `Prayer-Times-Setup-2.0.3.exe` from this project's Releases, then choose your options:
+Download `Prayer-Times-Setup-2.0.4.exe` from this project's Releases, then choose your options:
 
 - Start quietly when signing in to Windows.
 - Open automatically after a chosen idle delay (1–120 minutes).
@@ -31,7 +31,7 @@ The running app checks `https://musunnah.com/prayer-timetable/` for the next mon
 
 Only images hosted on the official website and linked from that page are considered. The reader supports the masjid's current full-page JPG/PNG layout with one Maghrib column. It verifies the printed month/year, date/weekday pairs, all days, ten times per day, ordering and day-to-day consistency. Two differently processed readings must agree before an automatic import. These checks reduce OCR errors; they cannot guarantee that every future image is correct. Changed layouts, PDFs, unreadable images and disagreements are rejected rather than guessed. A human should still check new timetables against the masjid's notice.
 
-If next month's timetable is missing on the last day, an attention screen names the upcoming month and offers **Continue today's timetable**, since today's valid times remain available. Once the current month is missing, the screen offers **Attach timetable**, **Check website again**, and **Display yesterday temporarily**. The fallback is enabled only if the actual previous day's data exists. It is labelled with its source date, does not provide a misleading live countdown or midnight value, lasts only for the current day/session, and is replaced as soon as valid current data arrives. It never chains an older fallback forward.
+While today's timetable is valid, next-month checks stay in the background and never show an upload prompt. A missing December timetable therefore does not interrupt the display on 30 November. Once the current day's data is actually missing, the screen offers **Attach timetable**, **Check website again**, and **Display yesterday temporarily**. Choosing yesterday is remembered for the entire London calendar day, including after closing the display or restarting the app. The choice expires the next day. The fallback is enabled only if the actual previous day's data exists, is labelled with its source date, and provides no live countdown or calculated midnight. Valid current data replaces it immediately. It never chains an older fallback forward.
 
 Uploads accept full-month JPG, PNG or CSV. Image reading happens locally. An image and extracted table are shown for review before saving. Invalid/partial imports leave saved timetables unchanged. The app stores raw published times, so the display adjustment below is applied only once.
 

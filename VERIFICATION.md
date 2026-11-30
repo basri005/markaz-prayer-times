@@ -1,4 +1,6 @@
-# Verification — 2.0.3
+# Verification — 2.0.4
+
+30 November 2026: regression checks passed for quiet background checks while today's timetable is valid, prompting only when the current day's data is missing, remembering the fallback choice through reinitialization/restart until the end of the day, and expiring it the next day without carrying stale data forward. Existing application tests also passed.
 
 Paused-video correction: Windows reported the user's existing session as Paused. Removed unconditional full-screen/presentation suppression. The regression check that a paused session permits an otherwise due idle display passed. Native integration checks also passed: a real muted Windows MediaPlayer session was detected while playing, and suppression released when it was paused. The user's existing media was left unchanged. Earlier results below describe their respective releases.
 

@@ -25,6 +25,14 @@ static class SelfTests {
             Check(Tables.WantedMonths(new DateTime(2026,12,2)).Single()==new DateTime(2026,12,1),"missed rollover catches up");
             Check(Tables.WantedMonths(new DateTime(2028,2,29)).Contains(new DateTime(2028,3,1)),"leap-year rollover");
             Check(Tables.WantedMonths(new DateTime(2026,12,31)).Contains(new DateTime(2027,1,1)),"year rollover");
+            Tables.Checks["2026-12"]=new CheckRecord { Found=false };
+            Check(!Tables.NeedsTimetableAttention(new DateTime(2026,11,30)),"missing upcoming month never interrupts valid today");
+            Check(Tables.NeedsTimetableAttention(new DateTime(2026,12,1)),"missing current month prompts when actually needed");
+            Tables.ContinueAvailableDay(new DateTime(2026,12,1));
+            string savedRoot=Tables.Root;
+            Tables.Initialize(Program.Folder,savedRoot);
+            Check(Tables.UsingPrevious(new DateTime(2026,12,1,23,59,59)) && !Tables.NeedsTimetableAttention(new DateTime(2026,12,1)),"daily fallback survives restart and stays quiet all day");
+            Check(Tables.NeedsTimetableAttention(new DateTime(2026,12,2)) && !Tables.UsingPrevious(new DateTime(2026,12,2)),"daily choice expires next day without chaining stale times");
             Check(IdleContext.ShouldShow(300000,true,false,false,301) && !IdleContext.ShouldShow(299999,true,false,false,301) && !IdleContext.ShouldShow(400000,false,false,false,301) && !IdleContext.ShouldShow(400000,true,false,true,301),"idle, AC and lock conditions");
             Tables.Settings.IdleMinutes=2; Tables.Settings.MainsOnly=false;
             Check(IdleContext.ShouldShow(120000,false,false,false,121),"configurable idle and battery options");
